@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package note.v1;
+
+option go_package = "github.com/igoroutine-courses/telegram_notes/pkg/api/note/v1;note_v1";
+
+import "google/api/annotations.proto";
+import "validate/validate.proto";
+
+service NoteService {
+  rpc CreateNote(CreateNoteRequest) returns (CreateNoteResponse) {
+    option (google.api.http) = {
+      post: "/v1/note/create"
+      body: "*"
+    };
+  }
+
+  rpc GetNote(GetNoteRequest) returns (GetNoteResponse) {
+    option (google.api.http) = {
+      get: "/v1/note/get"
+    };
+  }
+
+  rpc ListNotes(ListNotesRequest) returns (ListNotesResponse) {
+    option (google.api.http) = {
+      get: "/v1/note/list"
+    };
+  }
+
+  rpc UpdateNote(UpdateNoteRequest) returns (UpdateNoteResponse) {
+    option (google.api.http) = {
+      post: "/v1/note/update"
+      body: "*"
+    };
+  }
+
+  rpc DeleteNote(DeleteNoteRequest) returns (DeleteNoteResponse) {
+    option (google.api.http) = {
+      post: "/v1/note/delete"
+      body: "*"
+    };
+  }
+}
+
+message Note {
+  int64 id = 1 [(validate.rules).int64.gt = 0];
+  int64 user_id = 2 [(validate.rules).int64.gt = 0];
+  string title = 3 [(validate.rules).string.min_len = 1];
+  string body = 4;
+}
+
+message CreateNoteRequest {
+  int64 user_id = 1 [(validate.rules).int64.gt = 0];
+  string title = 2 [(validate.rules).string.min_len = 1];
+  string body = 3;
+}
+
+message CreateNoteResponse {
+  int64 id = 1 [(validate.rules).int64.gt = 0];
+}
+
+message GetNoteRequest {
+  int64 id = 1 [(validate.rules).int64.gt = 0];
+}
+
+message GetNoteResponse {
+  Note note = 1;
+}
+
+message ListNotesRequest {
+  int64 user_id = 1 [(validate.rules).int64.gt = 0];
+  int64 limit = 2;
+  int64 offset = 3;
+}
+
+message ListNotesResponse {
+  repeated Note notes = 1;
+}
+
+message UpdateNoteRequest {
+  int64 id = 1 [(validate.rules).int64.gt = 0];
+  string title = 2 [(validate.rules).string.min_len = 1];
+  string body = 3;
+}
+
+message UpdateNoteResponse {}
+
+message DeleteNoteRequest {
+  int64 id = 1 [(validate.rules).int64.gt = 0];
+}
+
+message DeleteNoteResponse {}

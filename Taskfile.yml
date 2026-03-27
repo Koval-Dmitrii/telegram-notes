@@ -1,0 +1,88 @@
+version: "3"
+
+vars:
+  COMPOSE_FILE: docker-compose.yml
+  GO_PACKAGES: ./...
+  BOT_CMD: ./cmd/bot
+  SERVICE_CMD: ./cmd/service
+  MOCKS_DIR: ./internal/mocks
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  bot:
+    desc: Run Telegram bot locally
+    cmds:
+      - go run {{.BOT_CMD}}
+
+  service:
+    desc: Run gRPC+HTTP service locally
+    cmds:
+      - go run {{.SERVICE_CMD}}
+
+  services-up:
+    desc: Start microservices in Docker Compose
+    cmds:
+      - |
+        if command -v docker-compose >/dev/null 2>&1; then
+          docker-compose -f {{.COMPOSE_FILE}} up --build -d
+        else
+          docker compose -f {{.COMPOSE_FILE}} up --build -d
+        fi
+
+  services-down:
+    desc: Stop microservices in Docker Compose
+    cmds:
+      - |
+        if command -v docker-compose >/dev/null 2>&1; then
+          docker-compose -f {{.COMPOSE_FILE}} down
+        else
+          docker compose -f {{.COMPOSE_FILE}} down
+        fi
+
+  services-logs:
+    desc: Show Docker Compose logs
+    cmds:
+      - |
+        if command -v docker-compose >/dev/null 2>&1; then
+          docker-compose -f {{.COMPOSE_FILE}} logs -f --tail=200
+        else
+          docker compose -f {{.COMPOSE_FILE}} logs -f --tail=200
+        fi
+
+  services-restart:
+    desc: Restart microservices in Docker Compose
+    cmds:
+      - task: services-down
+      - task: services-up
+
+  test:
+    desc: Run all tests
+    cmds:
+      - go test {{.GO_PACKAGES}}
+
+  test-race:
+    desc: Run tests with race detector
+    cmds:
+      - go test -race {{.GO_PACKAGES}}
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run
+
+  generate:
+    desc: Generate proto files and mocks
+    preconditions:
+      - sh: command -v easyp >/dev/null 2>&1
+        msg: "easyp is required. Install it first."
+      - sh: command -v mockgen >/dev/null 2>&1
+        msg: "mockgen is required. Install go.uber.org/mock/mockgen first."
+    cmds:
+      - easyp
+      - mkdir -p {{.MOCKS_DIR}}
+      - mockgen -source=internal/usecase/note/note.go -destination={{.MOCKS_DIR}}/note_repository_mock.go -package=mocks
+      - mockgen -source=internal/controller/note/note.go -destination={{.MOCKS_DIR}}/note_service_mock.go -package=mocks
